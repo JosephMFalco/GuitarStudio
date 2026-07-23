@@ -39,11 +39,11 @@ int main(int argc, char *argv[]) {
 	uint32_t data_size = ftell(raw);
 	rewind(raw);
 
-	WAV_HEADER header;
+	WAV_HEADER header = {0};
 
 	memcpy(header.riff, "RIFF", 4);
 	memcpy(header.wave, "WAVE", 4);
-	memcpy(header.fmt, "fmt", 4);
+	memcpy(header.fmt, "fmt ", 4);
 	memcpy(header.data, "data", 4);
 
 	header.chunk_size = data_size + 36;
@@ -57,9 +57,9 @@ int main(int argc, char *argv[]) {
 	header.bits_per_sample = 16;
 
 	header.byte_rate = header.sample_rate * header.channels * header.bits_per_sample / 8;
-
+	printf("byte rate %d\n", header.byte_rate);
 	header.block_align = header.channels * header.bits_per_sample / 8;
-
+	printf("header block align %d\n",header.block_align);
 	header.data_size = data_size;
 
 	fwrite(&header, sizeof(WAV_HEADER),1,wav);
@@ -79,6 +79,7 @@ int main(int argc, char *argv[]) {
 	char command[256];
 
 	snprintf(command,sizeof(command),"aplay %s",argv[2]);
+	printf("%s\n",command);
 	printf("%lu\n",sizeof(WAV_HEADER));
 	printf("Now Playing %s\n", argv[2]);
 	system(command);
