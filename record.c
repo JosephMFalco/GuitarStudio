@@ -11,17 +11,31 @@ void handle_signal(int sig) {
 int main(int argc, char *argv[]) {
 	
 	if (argc < 2) {
-		printf("Error, too few args");
+		printf("Error, too few args\n");
 		return -1;
 	}
-
+	
+	int err;
 	signal(SIGINT, handle_signal);
 	FILE *file = fopen(argv[1], "wb");
 	snd_pcm_t *capture;
-	snd_pcm_hw_params_t *params;
+	snd_pcm_t *playback;
+	snd_pcm_hw_params_t *params, *ct_params;
 	
+	if ((err = snd_pcm_open(&playback,"default",SND_PCM_STREAM_PLAYBACK,0)) < 0) {
+		printf("Playback open error: %s\n", snd_strerror(err));
+		exit(0);
+	}
+
+	if ((err = snd_pcm_set_params(playback,SND_PCM_FORMAT_S16_LE,SND_PCM_ACCESS_RW_INTERLEAVED,1,44100,1,500000)) < 0) {
+		printf("Playback open error: %s\n", snd_strerror(err));
+		exit(0);
+	}
 	
-	int result = snd_pcm_open(&capture,"hw:1,0",SND_PCM_STREAM_CAPTURE,0);
+	err = snd_pcm_open(&capture,"hw:1,0",SND_PCM_STREAM_CAPTURE,0);
+	if (err < 0) {
+		printf("Error opening caputure stream: %s\n", snd_strerror(err));
+	}
 	
 	snd_pcm_hw_params_malloc(&params);
 	snd_pcm_hw_params_any(capture, params);
@@ -37,12 +51,11 @@ int main(int argc, char *argv[]) {
 	snd_pcm_hw_params(capture,params);
 	snd_pcm_hw_params_free(params);
 
-	printf("result %d\n",result);
-
 	int16_t buffer[1024];
-
+	printf("init\n");
 	while(running) {
 		int frames = snd_pcm_readi(capture,buffer,512);
+		snd_pcm_writei(playback,buffer,512);
 		printf("return value %d\n",frames);
 		if (frames > 0) {
 			fwrite(buffer,sizeof(int16_t),frames,file);
