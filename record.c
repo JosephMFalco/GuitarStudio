@@ -47,6 +47,7 @@ int main(int argc, char *argv[]) {
 	unsigned int rate = 44100;
 
 	snd_pcm_hw_params_set_rate_near(capture,params,&rate,NULL);
+	printf("rate: %d\n",rate);
 	snd_pcm_hw_params_set_channels(capture,params,1);
 	snd_pcm_hw_params(capture,params);
 	snd_pcm_hw_params_free(params);
@@ -54,15 +55,25 @@ int main(int argc, char *argv[]) {
 	int16_t buffer[1024];
 	printf("init\n");
 	while(running) {
-		int frames = snd_pcm_readi(capture,buffer,512);
-		snd_pcm_writei(playback,buffer,512);
+		int frames = snd_pcm_readi(capture,buffer,1024);
+		if (frames < 0) {
+			frames = snd_pcm_recover(capture,frames,0);
+		}
+		if (frames < 0) {
+			printf("snd_pcm_readi failed: %s\n",snd_strerror(frames));
+		}
+
+		frames = snd_pcm_writei(playback,buffer,1024);
 		printf("return value %d\n",frames);
 		if (frames > 0) {
 			fwrite(buffer,sizeof(int16_t),frames,file);
 		} else {
-			printf("error: %s\n", snd_strerror(frames));
-			break;
+			frames = snd_pcm_recover(playback,frames,0);
 		}
+		if (frames < 0) {
+			printf("snd_pcm_writei failed: %s\n",snd_strerror(frames));
+		}
+		
 	}
 	fclose(file);
 	snd_pcm_close(capture);

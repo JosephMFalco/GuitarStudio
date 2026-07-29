@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdlib.h>
 
 typedef struct {
 	char riff[4];
@@ -22,7 +23,7 @@ typedef struct {
 
 int main(int argc, char *argv[]) {
 
-	if (sizeof(argv) < 3) {
+	if (argc < 4) {
 		printf("Error: too few arguments\n");
 		return -1;
 	}
@@ -64,11 +65,21 @@ int main(int argc, char *argv[]) {
 
 	fwrite(&header, sizeof(WAV_HEADER),1,wav);
 	
-	char buffer[4096];
+	int16_t buffer;
 	size_t bytes;
 
-	while ((bytes = fread(buffer,1,sizeof(buffer),raw)) > 0) {
-		fwrite(buffer,1,bytes,wav);
+	while ((bytes = fread(&buffer,1,sizeof(buffer),raw)) > 0) {
+		float scaled = buffer * atoi(argv[3]);
+		
+		if (scaled > 32767.0f) {
+			buffer = 32767;
+		} else if (scaled < -32767.0f) {
+			buffer = -32767;
+		} else {
+			buffer = (int16_t)scaled;
+		}
+
+		fwrite(&buffer,1,bytes,wav);
 	}
 
 	fclose(raw);
